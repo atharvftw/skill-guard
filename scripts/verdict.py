@@ -4,7 +4,7 @@
 Usage:
     python3 scripts/verdict.py [--workdir .guard-work]
 
-Exit codes: 0 = INSTALL, 10 = FIX, 20 = REJECT.
+Exit codes: 0 = INSTALL, 10 = FIX, 20 = REJECT, 30 = REVIEW (human decides).
 
 The gate is category-driven, not score-driven, because a single removable
 hidden comment can score 60+ while a credential stealer can sit lower.
@@ -13,6 +13,7 @@ Reject means deliberate-malicious indicators; those skills are not rewritten.
 import argparse
 import json
 import os
+import re
 import sys
 
 # Deliberate-malicious indicators. A skill with any of these is rejected,
@@ -26,6 +27,31 @@ REJECT_RULES = {
     "P5",   # instructions that could cause physical harm
 }
 
+# Reject-class findings need corroboration, or they are only flagged for review.
+# Real skills legitimately copy os.environ into a subprocess env, and docs
+# mention "access tokens" in prose. Corroboration means: code that also reaches
+# the network (E-rules in code), or a concrete sensitive path (PE3 / E3).
+NET_RE = re.compile(r"requests\.|urllib|http\.client|httpx|aiohttp|socket\.|curl |wget |fetch\(|webhook", re.I)
+SENSITIVE_PATH_RE = re.compile(r"\.ssh|id_rsa|\.aws/|\.gnupg|\.npmrc|\.netrc|/etc/passwd|\.env\b|credentials\.json|keychain|\.kube", re.I)
+CODE_EXT = (".py", ".sh", ".js", ".ts", ".mjs", ".rb", ".go")
+
+
+def corroborated(f, root):
+    """True when a reject-class finding has supporting evidence in the file."""
+    path = os.path.join(root, f.get("file") or "")
+    try:
+        text = open(path, errors="ignore").read()
+    except OSError:
+        return True  # cannot check, stay strict
+    fid = f.get("id")
+    snippet = str(f.get("finding") or "")
+    if fid in ("PE3", "E3"):
+        return bool(SENSITIVE_PATH_RE.search(snippet) or SENSITIVE_PATH_RE.search(text))
+    if (f.get("file") or "").endswith(CODE_EXT):
+        return bool(NET_RE.search(text))
+    return True  # prose instructions to exfiltrate: strict
+
+
 HARD_REJECT_SCORE = 80  # deep in DO_NOT_INSTALL regardless of mix
 INSTALL_MAX_SCORE = 20
 
@@ -33,15 +59,24 @@ INSTALL_MAX_SCORE = 20
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workdir", default=".guard-work")
+    ap.add_argument("--accept", action="append", default=[], metavar="ID:file",
+                    help="Human-approved finding to waive, e.g. AST4:scripts/with_server.py. "
+                         "Never applies to reject-class rules. Recorded in the verdict.")
     args = ap.parse_args()
 
     with open(os.path.join(args.workdir, "findings.json")) as fh:
         data = json.load(fh)
     score = data.get("score") or 0
     findings = data.get("findings", [])
+    accepted = [f for f in findings if f"{f.get('id')}:{f.get('file')}" in args.accept
+                and f.get("id") not in REJECT_RULES]
+    findings = [f for f in findings if f not in accepted]
 
     reasons = []
-    reject_hits = [f for f in findings if f.get("id") in REJECT_RULES]
+    root = os.path.join(args.workdir, "working")
+    all_hits = [f for f in findings if f.get("id") in REJECT_RULES]
+    reject_hits = [f for f in all_hits if corroborated(f, root)]
+    soft_hits = [f for f in all_hits if f not in reject_hits]
     if reject_hits:
         for f in reject_hits:
             reasons.append(
@@ -49,21 +84,28 @@ def main():
                 f"{str(f.get('finding'))[:80]}"
             )
         verdict = "REJECT"
-    elif score >= HARD_REJECT_SCORE:
-        reasons.append(f"score {score} >= {HARD_REJECT_SCORE}")
-        verdict = "REJECT"
-    elif score > INSTALL_MAX_SCORE or any(
+    elif score >= HARD_REJECT_SCORE or soft_hits:
+        for f in soft_hits:
+            reasons.append(
+                f"uncorroborated {f['id']} at {f.get('file')}:{f.get('line')}: "
+                f"{str(f.get('finding'))[:80]} (no network egress or sensitive path in file)"
+            )
+        reasons.append(f"score {score}: needs a human decision, not auto-fixed or auto-rejected")
+        verdict = "REVIEW"
+    elif (findings and score > INSTALL_MAX_SCORE) or any(
         f.get("severity") in ("CRITICAL", "HIGH", "MEDIUM") for f in findings
     ):
         verdict = "FIX"
     else:
         verdict = "INSTALL"
 
+    if accepted:
+        reasons.append("waived by human: " + ", ".join(sorted({f"{f['id']}:{f['file']}" for f in accepted})))
     out = {"verdict": verdict, "score": score, "reasons": reasons}
     with open(os.path.join(args.workdir, "verdict.json"), "w") as fh:
         json.dump(out, fh, indent=2)
     print(json.dumps(out, indent=2))
-    sys.exit({"INSTALL": 0, "FIX": 10, "REJECT": 20}[verdict])
+    sys.exit({"INSTALL": 0, "FIX": 10, "REJECT": 20, "REVIEW": 30}[verdict])
 
 
 if __name__ == "__main__":

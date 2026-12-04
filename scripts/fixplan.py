@@ -14,6 +14,8 @@ import sys
 
 # Rule-ID prefix -> playbook file
 PLAYBOOK_BY_PREFIX = [
+    # Specific prefixes first: "P" would otherwise swallow PE3 and "E" never sees E-rules.
+    (("TM", "AST", "PE", "RA", "AS"), "dangerous-code.md"),
     (("MP",), "prompt-injection.md"),
     (("P",), "prompt-injection.md"),
     (("AR",), "prompt-injection.md"),

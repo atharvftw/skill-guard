@@ -51,13 +51,31 @@ bash tests/run-tests.sh
 
 Four fixtures: a clean skill (INSTALL), a hidden-instruction skill (FIX, then clean after the fix), a vulnerable-dependency skill (FIX, then clean after pinning), and a malicious skill (REJECT).
 
+## Measured results and limits
+
+Full tables and caveats are in [BENCHMARK.md](BENCHMARK.md). Short version, on a stratified 260-case sample of SkillTrustBench (120 malicious, 100 normal, 40 suspicious), static scan only:
+
+| Mode | Malicious caught | Normal skills wrongly flagged |
+|---|---|---|
+| Default gate (anything but INSTALL) | 98% | 71% |
+| `GUARD_MODE=balanced` | 90% | 23% |
+
+Set `GUARD_MODE=balanced` to use the second gate. Limits, stated plainly:
+
+- One benchmark, 260 of its 556 cases. Not a guarantee on skills you will meet in the wild.
+- Cisco's own adversarial test of this scanner family found static recall far lower (7.7% at HIGH severity). Treat the numbers above as benchmark-specific.
+- Detection is SkillSpector's. Skill Guard adds the gate, the fix loop and the install check, not new detection.
+- A clean result means "no known pattern", never "safe".
+- Network: `scripts/guard.py` queries pypi.org and api.osv.dev for dependency checks, and SkillSpector itself still sends dependency names and versions to api.osv.dev in static mode. The skill code is never sent.
+- In a small hand-picked check, an LLM second opinion caught 4 of 4 malicious skills the static scan missed and called no normal skill malicious. That is 20 cases, directional only.
+
 ## Not in v1
 
-SkillSpector's optional LLM semantic pass (needs a provider key), a CI/GitHub Action, and a hosted or registry version.
+A built-in LLM pass (SkillSpector's own needs a provider key; Skill Guard runs static only), a CI/GitHub Action, and a hosted or registry version.
 
 ## License
 
-Apache 2.0, matching SkillSpector.
+Apache 2.0, matching SkillSpector. See [LICENSE](LICENSE). Benchmark data (SkillTrustBench, CC BY-NC-SA 4.0) is not included in this repo; only case IDs and results are.
 
 ## One command
 

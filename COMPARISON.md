@@ -11,12 +11,12 @@ Skill Guard wraps NVIDIA SkillSpector in static mode. It adds a fix loop, a gate
 ## Where Skill Guard stands
 | Area | Status |
 |---|---|
-| Static detection recall | Unmeasured, likely low (see Cisco figure). Not best in class. |
-| False positives | Reduced for two reject rules (E2, PE3). Other rules unchanged. |
+| Static detection recall | 98% default gate / 90% balanced gate on a 260-case SkillTrustBench sample, but see the Cisco figure above: benchmark-specific, likely lower in the wild. |
+| False positives | 71% of normal skills flagged by the default gate, 23% by `GUARD_MODE=balanced`. See BENCHMARK.md. |
 | Fixing | Ahead of scanners that only report. Mechanical fixes are verified by rescan. |
 | Small-model use | One command, fixed output, a decision table. |
-| LLM judge | Not used. Gives up the recall gain that matters most. |
-| Benchmarks | None run yet. |
+| LLM judge | Not built in. A 20-case manual check suggests a judge pass adds recall on skills static rules miss. |
+| Benchmarks | 260-case sample run, see BENCHMARK.md. |
 
 ## Honest summary
-A good fix-and-gate layer on a weak static detector. To be best in class it needs a measured recall number and a local-model judge option. A clean result means "no known pattern", never "safe".
+A good fix-and-gate layer on a weak static detector. To get further it needs a built-in judge option and a full-benchmark run. A clean result means "no known pattern", never "safe".

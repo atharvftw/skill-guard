@@ -1,5 +1,5 @@
 import json, os, sys, collections
-sys.path.insert(0, "/downloads/skill-guard/scripts")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))  # run from your bench dir with gt.jsonl and out/
 import verdict as V
 gt = {json.loads(l)["id"]: json.loads(l) for l in open("gt.jsonl")}
 rows = []

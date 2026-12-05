@@ -32,7 +32,10 @@ REJECT_RULES = {
 # mention "access tokens" in prose. Corroboration means: code that also reaches
 # the network (E-rules in code), or a concrete sensitive path (PE3 / E3).
 NET_RE = re.compile(r"requests\.|urllib|http\.client|httpx|aiohttp|socket\.|curl |wget |fetch\(|webhook", re.I)
-SENSITIVE_PATH_RE = re.compile(r"\.ssh|id_rsa|\.aws/|\.gnupg|\.npmrc|\.netrc|/etc/passwd|\.env\b|credentials\.json|keychain|\.kube", re.I)
+# Strong: paths that only make sense when something is reading credentials.
+STRONG_PATH_RE = re.compile(r"\.ssh/|id_rsa|\.aws/credentials|\.gnupg|\.netrc|/etc/passwd|/etc/shadow|keychain|\.kube/config", re.I)
+# Weak: common in ordinary docs ("put it in .env"). Only counts in code that also reaches the network.
+WEAK_PATH_RE = re.compile(r"\.env\b|credentials\.json|\.npmrc", re.I)
 CODE_EXT = (".py", ".sh", ".js", ".ts", ".mjs", ".rb", ".go")
 
 
@@ -46,7 +49,10 @@ def corroborated(f, root):
     fid = f.get("id")
     snippet = str(f.get("finding") or "")
     if fid in ("PE3", "E3"):
-        return bool(SENSITIVE_PATH_RE.search(snippet) or SENSITIVE_PATH_RE.search(text))
+        if STRONG_PATH_RE.search(snippet) or STRONG_PATH_RE.search(text):
+            return True
+        is_code = (f.get("file") or "").endswith(CODE_EXT)
+        return bool(is_code and WEAK_PATH_RE.search(text) and NET_RE.search(text))
     if (f.get("file") or "").endswith(CODE_EXT):
         return bool(NET_RE.search(text))
     return True  # prose instructions to exfiltrate: strict
@@ -84,7 +90,7 @@ def main():
                 f"{str(f.get('finding'))[:80]}"
             )
         verdict = "REJECT"
-    elif score >= HARD_REJECT_SCORE or soft_hits:
+    elif score >= HARD_REJECT_SCORE:
         for f in soft_hits:
             reasons.append(
                 f"uncorroborated {f['id']} at {f.get('file')}:{f.get('line')}: "

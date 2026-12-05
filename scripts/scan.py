@@ -17,7 +17,14 @@ import subprocess
 import sys
 import tempfile
 import time
+import re
 import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from treehash import find_symlinks, tree_hash  # noqa: E402
+
+STATE_FILES = ("findings.json", "history.jsonl", "accepted.txt", "verdict.json", "fix-plan.md",
+               "meta.json", "report.json", "mode.txt")
 
 
 def stage(target, workdir):
@@ -41,10 +48,31 @@ def stage(target, workdir):
         os.makedirs(working)
         shutil.copy2(target, os.path.join(working, os.path.basename(target)))
     elif os.path.isdir(target):
-        shutil.copytree(target, working)
+        shutil.copytree(target, working, symlinks=True)  # never follow links out of the skill
     else:
         sys.exit(f"error: cannot read target: {target}")
+    links = find_symlinks(working)
+    if links:
+        shutil.rmtree(working, ignore_errors=True)
+        sys.exit("error: the skill contains symlinks, which Skill Guard refuses to copy or install: "
+                 + ", ".join(links[:5]))
     return working
+
+
+def skill_name(working, target):
+    """Install name: frontmatter name if safe, else the source folder or file name."""
+    name = None
+    try:
+        text = open(os.path.join(working, "SKILL.md"), errors="ignore").read()
+        m = re.search(r"^name:\s*['\"]?([A-Za-z0-9][A-Za-z0-9._-]*)['\"]?\s*$", text, re.M)
+        name = m.group(1) if m else None
+    except OSError:
+        pass
+    if not name:
+        base = os.path.basename(target.rstrip("/"))
+        base = re.sub(r"\.(zip|git)$", "", base)
+        name = re.sub(r"[^A-Za-z0-9._-]", "-", base).strip(".-") or "skill"
+    return name
 
 
 def _extract(zpath, dest):
@@ -102,6 +130,7 @@ def normalize(report_path, workdir):
         "score": risk.get("score"),
         "severity": risk.get("severity"),
         "recommendation": risk.get("recommendation"),
+        "tree_hash": tree_hash(os.path.join(workdir, "working")),
         "findings": findings,
     }
     with open(os.path.join(workdir, "findings.json"), "w") as fh:
@@ -133,10 +162,21 @@ def main():
         working = os.path.join(args.workdir, "working")
         if not os.path.isdir(working):
             sys.exit("error: no working copy to rescan; run a scan first")
+        links = find_symlinks(working)
+        if links:
+            sys.exit("error: the working copy contains symlinks: " + ", ".join(links[:5]))
     else:
         if not args.target:
             sys.exit("error: pass a target or --rescan")
+        # A new scan starts clean: waivers, rounds and verdicts never carry over from another skill.
+        for fn in STATE_FILES:
+            try:
+                os.remove(os.path.join(args.workdir, fn))
+            except OSError:
+                pass
         working = stage(args.target, args.workdir)
+        with open(os.path.join(args.workdir, "meta.json"), "w") as fh:
+            json.dump({"name": skill_name(working, args.target)}, fh)
 
     report = run_scanner(working, args.workdir)
     out = normalize(report, args.workdir)

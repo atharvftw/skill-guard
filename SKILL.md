@@ -1,7 +1,7 @@
 ---
 name: skill-guard
 description: Scan an agent skill for security problems, fix what can be fixed, and install it only after a clean result. Use before installing any third-party, downloaded or generated skill.
-allowed-tools: Read, Bash(python3 scripts/guard.py:*), Bash(bash scripts/install.sh:*)
+allowed-tools: Read, Edit, Write, Bash(python3 scripts/guard.py:*)
 ---
 
 # Skill Guard
@@ -32,7 +32,7 @@ Follow these steps in order. Do not skip, reorder or improvise. Everything you n
 | STOP | Give the user `fix-plan.md` and the remaining `TODO:` lines. Stop. |
 
 3. If autofix leaves `TODO:` lines, open `fix-plan.md`. For each TODO, in order, make the edit its playbook describes in `.guard-work/working/`. Then run `python3 scripts/guard.py recheck` and use the table again. There are at most 3 rounds.
-4. To install: `bash scripts/install.sh .guard-work/working <skills-destination> --workdir .guard-work`. It refuses unless the last verdict is INSTALL.
+4. To install: `python3 scripts/guard.py install <skills-destination>`. It refuses unless the last verdict is INSTALL.
 
 ## What you tell the user
 

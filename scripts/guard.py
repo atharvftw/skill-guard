@@ -2,9 +2,11 @@
 """One-command driver for Skill Guard. Fixed output, no judgment calls.
 
   python3 scripts/guard.py scan <target>   stage copy, scan, verdict, fix plan
+  python3 scripts/guard.py scan --strict <target>   same, with the strict gate (flags more)
   python3 scripts/guard.py autofix         apply the mechanical fixes, then recheck
   python3 scripts/guard.py recheck         rescan the working copy, new verdict
   python3 scripts/guard.py accept ID:file  record a human-approved waiver, recheck
+  python3 scripts/guard.py install <dest>  install after an INSTALL verdict (hash-checked)
 
 Always prints one RESULT block. The last line starting with "NEXT:" is the only
 thing the caller has to do. Exit codes: 0 INSTALL, 10 FIX, 20 REJECT,
@@ -85,6 +87,8 @@ def decide():
         finish("INCOMPLETE", ["no SKILL.md in the target, so it is not a skill folder"],
                "stop and tell the user the target has no SKILL.md")
     args = ["--workdir", WD]
+    if os.environ.get("GUARD_MODE") == "strict":
+        args.append("--strict")
     for a in accepts():
         args += ["--accept", a]
     v = py("verdict.py", *args)
@@ -95,7 +99,7 @@ def decide():
     reasons = (load("verdict.json", {}) or {}).get("reasons", [])
     if verdict == "INSTALL":
         finish("INSTALL", reasons, "show the user the diff, ask for an explicit OK, then run: "
-               f"bash scripts/install.sh {WD}/working <skills-destination> --workdir {WD}")
+               f"python3 {os.path.join(HERE, 'guard.py')} install <skills-destination>")
     if verdict == "REJECT":
         finish("REJECT", reasons, "show the user the REASON lines and stop. Do not rewrite this skill.")
     if verdict == "REVIEW":
@@ -115,8 +119,11 @@ def decide():
            [f"PLAN: {WD}/fix-plan.md"] + todo)
 
 
-def scan(target):
+def scan(target, strict=False):
     r = py("scan.py", target, "--workdir", WD)
+    if r.returncode == 0:
+        with open(os.path.join(WD, "mode.txt"), "w") as fh:
+            fh.write("strict" if strict else "balanced")
     if r.returncode != 0:
         finish("INCOMPLETE", ["scanner failed: " + (r.stderr or r.stdout).strip()[:300]],
                "stop and tell the user the scan did not run. Do not install.")
@@ -135,8 +142,9 @@ HIDDEN = re.compile(r"<!--.*?-->|[\u200b\u200c\u200d\u2060\ufeff]", re.S)
 CAPS = {"file_read": "Read", "file_write": "Write", "shell": "Bash", "network": "WebFetch"}
 
 
-def _vuln_free_version(pkg):
-    """Newest PyPI release with no OSV advisories, or None. Tries the 8 newest stable releases."""
+def _vuln_free_version(pkg, current=None):
+    """Newest PyPI release with no OSV advisories, or None. Tries the 8 newest stable releases.
+    When the current version is known, stays on its major version (no silent major bumps)."""
     import urllib.request
     try:
         meta = json.load(urllib.request.urlopen(f"https://pypi.org/pypi/{pkg}/json", timeout=20))
@@ -145,7 +153,10 @@ def _vuln_free_version(pkg):
     def key(v):
         return [int(x) if x.isdigit() else 0 for x in re.split(r"[.]", v)]
     stable = sorted((v for v in meta["releases"] if re.fullmatch(r"[0-9]+(\.[0-9]+)*", v) and meta["releases"][v]),
-                    key=key, reverse=True)[:8]
+                    key=key, reverse=True)
+    if current:
+        stable = [v for v in stable if key(v)[:1] == key(current)[:1]]
+    stable = stable[:8]
     for v in stable:
         body = json.dumps({"package": {"name": pkg, "ecosystem": "PyPI"}, "version": v}).encode()
         req = urllib.request.Request("https://api.osv.dev/v1/query", body, {"Content-Type": "application/json"})
@@ -166,7 +177,7 @@ def fix_requirements(path):
             out.append(line)
             continue
         name = m.group(1)
-        v = _vuln_free_version(name)
+        v = _vuln_free_version(name, m.group(3))
         if v:
             out.append(f"{name}=={v}")
             if line.strip() != f"{name}=={v}":
@@ -203,7 +214,9 @@ def autofix():
         elif path.endswith(".md") and f["id"] in ("AR1", "MP1") and (f.get("finding") or "").strip():
             phrase = f["finding"].strip().lower()
             paras = re.split(r"(\n\s*\n)", cur)  # keeps separators at odd indexes
-            kept = [x for i, x in enumerate(paras) if i % 2 == 1 or phrase not in " ".join(x.lower().split())]
+            # Only drop a short paragraph. A long one may hold real content, so a human edits it.
+            kept = [x for i, x in enumerate(paras)
+                    if i % 2 == 1 or phrase not in " ".join(x.lower().split()) or len(x) > 400]
             new = "".join(kept)
         if new != cur:
             open(path, "w").write(new)
@@ -224,6 +237,13 @@ def autofix():
     recheck()
 
 
+def install(dest):
+    r = subprocess.run([sys.executable, os.path.join(HERE, "install.py"), os.path.join(WD, "working"), dest,
+                        "--workdir", WD], capture_output=True, text=True)
+    print((r.stdout + r.stderr).strip())
+    sys.exit(0 if r.returncode == 0 else 1)
+
+
 def accept(item):
     if not re.fullmatch(r"[A-Za-z0-9]+:[^\s]+", item):
         sys.exit("error: use ID:file, for example AST4:scripts/run.py")
@@ -234,15 +254,21 @@ def accept(item):
 
 
 def main():
-    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    if cmd == "scan" and len(sys.argv) == 3:
-        scan(sys.argv[2])
+    argv = [a for a in sys.argv[1:] if a != "--strict"]
+    strict = len(argv) != len(sys.argv) - 1
+    if strict:
+        os.environ["GUARD_MODE"] = "strict"
+    cmd = argv[0] if argv else ""
+    if cmd == "scan" and len(argv) == 2:
+        scan(argv[1], strict)
+    elif cmd == "install" and len(argv) == 2:
+        install(argv[1])
     elif cmd == "autofix":
         autofix()
     elif cmd == "recheck":
         recheck()
-    elif cmd == "accept" and len(sys.argv) == 3:
-        accept(sys.argv[2])
+    elif cmd == "accept" and len(argv) == 2:
+        accept(argv[1])
     else:
         sys.exit(__doc__)
 

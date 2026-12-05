@@ -1,7 +1,7 @@
 ---
 name: skill-guard
 description: Scan an agent skill for security problems, fix what can be fixed, and install it only after a clean result. Use before installing any third-party, downloaded or generated skill.
-allowed-tools: Read, Edit, Write, Bash(python3 scripts/guard.py:*)
+allowed-tools: Read, Edit, Write, Bash(python3 scripts/guard.py:*), Bash(skill-guard:*)
 ---
 
 # Skill Guard

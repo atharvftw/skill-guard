@@ -123,9 +123,11 @@ def main():
         reasons.append(f"score {score}: needs a human decision, not auto-fixed or auto-rejected")
         verdict = "REVIEW"
     elif not strict and not (
-            score >= BALANCED_MIN_SCORE or any(f.get("id") in HIGH_PRECISION_RULES for f in findings)):
+            score >= BALANCED_MIN_SCORE
+            or any(f.get("id") in HIGH_PRECISION_RULES for f in findings)
+            or any(f.get("severity") == "CRITICAL" for f in findings)):
         if findings:
-            reasons.append(f"balanced gate: score {score} < {BALANCED_MIN_SCORE} and no high-precision rule, "
+            reasons.append(f"balanced gate: score {score} < {BALANCED_MIN_SCORE} and no high-precision or CRITICAL finding, "
                            f"{len(findings)} low-signal finding(s) left in findings.json (use --strict to block on them)")
         verdict = "INSTALL"
     elif (findings and score > INSTALL_MAX_SCORE) or any(

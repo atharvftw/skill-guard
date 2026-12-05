@@ -18,9 +18,14 @@ runs:
         python-version: "3.12"
     - name: Install Skill Guard
       shell: bash
-      run: pip install "${{ github.action_path }}"
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: pip install "$ACTION_PATH"
     - name: Scan skills
       shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_STRICT: ${{ inputs.strict }}
       run: |
-        if [ "${{ inputs.strict }}" = "true" ]; then FLAG="--strict"; else FLAG=""; fi
-        skill-guard ci "${{ inputs.path }}" $FLAG
+        if [ "$INPUT_STRICT" = "true" ]; then FLAG="--strict"; else FLAG=""; fi
+        skill-guard ci "$INPUT_PATH" $FLAG

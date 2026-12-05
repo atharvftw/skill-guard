@@ -64,8 +64,10 @@ def skill_name(working, target):
     name = None
     try:
         text = open(os.path.join(working, "SKILL.md"), errors="ignore").read()
-        m = re.search(r"^name:\s*['\"]?([A-Za-z0-9][A-Za-z0-9._-]*)['\"]?\s*$", text, re.M)
-        name = m.group(1) if m else None
+        fm = re.match(r"\A---[ \t]*\n(.*?)\n---[ \t]*(?:\n|\Z)", text, re.S)
+        if fm:
+            m = re.search(r"^name:\s*['\"]?([A-Za-z0-9][A-Za-z0-9._-]*)['\"]?\s*$", fm.group(1), re.M)
+            name = m.group(1) if m else None
     except OSError:
         pass
     if not name:

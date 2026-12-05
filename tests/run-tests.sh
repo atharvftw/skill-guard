@@ -117,13 +117,42 @@ GUARD_WORKDIR="$bal" python3 "$ROOT/scripts/guard.py" scan "$FIX/vuln-dep-skill"
 GUARD_WORKDIR="$str" python3 "$ROOT/scripts/guard.py" scan --strict "$FIX/vuln-dep-skill" >"$str/o.txt" 2>&1
 sb=$(grep -m1 '^VERDICT:' "$bal/o.txt" | awk '{print $2}'); ss=$(grep -m1 '^VERDICT:' "$str/o.txt" | awk '{print $2}')
 check "T5 strict gate flags the vulnerable dependency" FIX "$ss"
-echo "info: balanced verdict on vuln-dep-skill is $sb"
+check "T5b balanced gate blocks the vulnerable dependency" FIX "$sb"
 
 # T6: ci mode fails when any skill is not INSTALL, passes for a clean tree
 python3 "$ROOT/scripts/guard.py" ci "$FIX" >/dev/null 2>&1
 [ $? -eq 1 ] && check "T6 ci fails on a tree with bad skills" ok ok || check "T6 ci fails on a tree with bad skills" ok passed
 python3 "$ROOT/scripts/guard.py" ci "$FIX/clean-skill" >/dev/null 2>&1
 [ $? -eq 0 ] && check "T6b ci passes on a clean skill" ok ok || check "T6b ci passes on a clean skill" ok failed
+
+# T7: the install name comes only from the SKILL.md frontmatter, never a name: line in the body
+gw=$(mktemp -d); mkdir "$gw/skill-src"
+printf -- '---\nname: front-skill\ndescription: x\n---\n\n# Doc\nname: body-name\n' > "$gw/skill-src/SKILL.md"
+GUARD_WORKDIR="$gw/w" python3 "$ROOT/scripts/guard.py" scan "$gw/skill-src" >/dev/null 2>&1
+n=$(python3 -c "import json;print(json.load(open('$gw/w/meta.json'))['name'])" 2>/dev/null)
+check "T7 name from frontmatter only" front-skill "$n"
+gw=$(mktemp -d); mkdir "$gw/skill-src"
+printf -- '# Doc\nname: body-name\n' > "$gw/skill-src/SKILL.md"
+GUARD_WORKDIR="$gw/w" python3 "$ROOT/scripts/guard.py" scan "$gw/skill-src" >/dev/null 2>&1
+n=$(python3 -c "import json;print(json.load(open('$gw/w/meta.json'))['name'])" 2>/dev/null)
+check "T7b body name line ignored" skill-src "$n"
+
+# T8: a CRITICAL finding (known-vulnerable dependency) can never auto-INSTALL in balanced mode
+gw=$(mktemp -d)
+python3 "$ROOT/scripts/scan.py" "$FIX/clean-skill" --workdir "$gw" >/dev/null 2>&1
+python3 - "$gw" <<'PY'
+import json, sys
+wd = sys.argv[1]
+p = wd + "/findings.json"
+d = json.load(open(p))
+d["score"] = 10
+d["findings"] = [{"id": "SC4", "category": "Supply Chain", "severity": "CRITICAL",
+                  "confidence": 0.9, "file": "requirements.txt", "line": 1,
+                  "finding": "pyyaml==5.3.1", "pattern": "Known Vulnerable Dependency"}]
+json.dump(d, open(p, "w"))
+PY
+python3 "$ROOT/scripts/verdict.py" --workdir "$gw" >/dev/null 2>&1
+[ $? -eq 10 ] && check "T8 CRITICAL finding blocks balanced INSTALL" ok ok || check "T8 CRITICAL finding blocks balanced INSTALL" ok installed
 
 echo "---"
 echo "$PASS passed, $FAIL failed"

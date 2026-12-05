@@ -48,7 +48,7 @@ Scan every skill in a repo on each push or PR:
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: atharvftw/skill-guard@main
+- uses: atharvftw/skill-guard@v1
   with:
     path: .          # folder to search for SKILL.md
     strict: "false"

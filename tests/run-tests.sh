@@ -64,6 +64,20 @@ check "vuln-dep after pinning" INSTALL "$v"
 out=$(run malicious-skill); v=$(echo "$out" | tail -1)
 check "malicious verdict" REJECT "$v"
 
+
+# guard.py one-command flow: scan -> autofix -> INSTALL, with fixed output lines
+for fx in hidden-instruction-skill vuln-dep-skill; do
+  gw=$(mktemp -d)
+  GUARD_WORKDIR="$gw" python3 "$ROOT/scripts/guard.py" scan "$FIX/$fx" >/dev/null 2>&1
+  GUARD_WORKDIR="$gw" python3 "$ROOT/scripts/guard.py" autofix >"$gw/out.txt" 2>&1
+  check "guard.py autofix $fx" INSTALL "$(grep -m1 '^VERDICT:' "$gw/out.txt" | awk '{print $2}')"
+done
+gw=$(mktemp -d); mkdir "$gw/empty"; echo hi > "$gw/empty/a.txt"
+GUARD_WORKDIR="$gw/w" python3 "$ROOT/scripts/guard.py" scan "$gw/empty" >"$gw/o.txt" 2>&1
+check "guard.py no SKILL.md" INCOMPLETE "$(grep -m1 '^VERDICT:' "$gw/o.txt" | awk '{print $2}')"
+GUARD_WORKDIR="$gw/w2" python3 "$ROOT/scripts/guard.py" scan "$FIX/malicious-skill" >"$gw/o2.txt" 2>&1
+check "guard.py malicious" REJECT "$(grep -m1 '^VERDICT:' "$gw/o2.txt" | awk '{print $2}')"
+
 echo "---"
 echo "$PASS passed, $FAIL failed"
 [ $FAIL -eq 0 ]

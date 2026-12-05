@@ -58,3 +58,12 @@ SkillSpector's optional LLM semantic pass (needs a provider key), a CI/GitHub Ac
 ## License
 
 Apache 2.0, matching SkillSpector.
+
+## One command
+
+```
+python3 scripts/guard.py scan <skill>     # prints VERDICT, SCORE, TODO, NEXT
+python3 scripts/guard.py autofix          # mechanical fixes + rescan
+python3 scripts/guard.py accept ID:file   # human-approved waiver
+```
+See SKILL.md for the exact steps an agent follows, and COMPARISON.md for how this stacks up.

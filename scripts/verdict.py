@@ -58,6 +58,12 @@ def corroborated(f, root):
     return True  # prose instructions to exfiltrate: strict
 
 
+# Balanced mode (GUARD_MODE=balanced). Rules with >=90% precision on the train half of
+# SkillTrustBench (130 malicious, 106 normal sampled; see BENCHMARK.md). Re-derive when the data changes.
+HIGH_PRECISION_RULES = {"AST1", "AST4", "AST5", "AST6", "AST8", "E2", "EA3", "LP1", "P2",
+                        "RA2", "SC3", "YR1", "YR4"}
+BALANCED_MIN_SCORE = 35
+
 HARD_REJECT_SCORE = 80  # deep in DO_NOT_INSTALL regardless of mix
 INSTALL_MAX_SCORE = 20
 
@@ -98,6 +104,10 @@ def main():
             )
         reasons.append(f"score {score}: needs a human decision, not auto-fixed or auto-rejected")
         verdict = "REVIEW"
+    elif os.environ.get("GUARD_MODE") == "balanced" and not (
+            score >= BALANCED_MIN_SCORE or any(f.get("id") in HIGH_PRECISION_RULES for f in findings)):
+        reasons.append(f"balanced mode: score {score} < {BALANCED_MIN_SCORE} and no high-precision rule")
+        verdict = "INSTALL"
     elif (findings and score > INSTALL_MAX_SCORE) or any(
         f.get("severity") in ("CRITICAL", "HIGH", "MEDIUM") for f in findings
     ):

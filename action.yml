@@ -1,0 +1,26 @@
+name: "Skill Guard"
+description: "Scan agent skills (any folder with a SKILL.md) on every push or PR. Fails if a skill is not INSTALL."
+branding:
+  icon: shield
+  color: blue
+inputs:
+  path:
+    description: "Folder to search for skills"
+    default: "."
+  strict:
+    description: "Use the strict gate (flags more, more false alarms)"
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install Skill Guard
+      shell: bash
+      run: pip install "${{ github.action_path }}"
+    - name: Scan skills
+      shell: bash
+      run: |
+        if [ "${{ inputs.strict }}" = "true" ]; then FLAG="--strict"; else FLAG=""; fi
+        skill-guard ci "${{ inputs.path }}" $FLAG

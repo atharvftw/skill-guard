@@ -11,8 +11,8 @@ Skill Guard is a fix-and-gate layer: a fix loop, a gated install, and a fixed-fo
 ## Where Skill Guard stands
 | Area | Status |
 |---|---|
-| Static detection recall | 98% default gate / 90% balanced gate on a 260-case SkillTrustBench sample, but see the Cisco figure above: benchmark-specific, likely lower in the wild. |
-| False positives | 71% of normal skills flagged by the default gate, 23% by `GUARD_MODE=balanced`. See BENCHMARK.md. |
+| Static detection recall | 98% strict gate / 90% balanced (default) gate on a 260-case SkillTrustBench sample, but see the Cisco figure above: benchmark-specific, likely lower in the wild. |
+| False positives | 71% of normal skills flagged by the strict gate, 23% by the balanced gate (default). See BENCHMARK.md. |
 | Fixing | Ahead of scanners that only report. Mechanical fixes are verified by rescan. |
 | Small-model use | One command, fixed output, a decision table. |
 | LLM judge | Not built in. A 20-case manual check suggests a judge pass adds recall on skills static rules miss. |

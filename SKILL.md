@@ -32,7 +32,7 @@ Follow these steps in order. Do not skip, reorder or improvise. Everything you n
 | STOP | Give the user `fix-plan.md` and the remaining `TODO:` lines. Stop. |
 
 3. If autofix leaves `TODO:` lines, open `fix-plan.md`. For each TODO, in order, make the edit its playbook describes in `.guard-work/working/`. Then run `python3 scripts/guard.py recheck` and use the table again. There are at most 3 rounds.
-4. To install: `python3 scripts/guard.py install <skills-destination>`. It refuses unless the last verdict is INSTALL.
+4. To install: `python3 scripts/guard.py install <skills-destination>`. It refuses unless the last verdict is INSTALL and the files still match what was scanned.
 
 ## What you tell the user
 

@@ -6,6 +6,7 @@
   python3 scripts/guard.py autofix         apply the mechanical fixes, then recheck
   python3 scripts/guard.py recheck         rescan the working copy, new verdict
   python3 scripts/guard.py accept ID:file  record a human-approved waiver, recheck
+  python3 scripts/guard.py ci [path]       scan every skill folder under path, exit 1 if any is not INSTALL
   python3 scripts/guard.py install <dest>  install after an INSTALL verdict (hash-checked)
 
 Always prints one RESULT block. The last line starting with "NEXT:" is the only
@@ -22,6 +23,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 WD = os.environ.get("GUARD_WORKDIR", ".guard-work")
 MAX_ROUNDS = 3
+# How the caller should re-run this tool: the console script when pip-installed, else the file path.
+CMD = "skill-guard" if "site-packages" in HERE else "python3 " + os.path.join("scripts", "guard.py")
 CODES = {"INSTALL": 0, "FIX": 10, "REJECT": 20, "REVIEW": 30, "INCOMPLETE": 40, "STOP": 50}
 LIMITS = ("Static scan only. Static rules miss many malicious skills, so INSTALL means "
           "'no known pattern found', not 'safe'.")
@@ -99,12 +102,12 @@ def decide():
     reasons = (load("verdict.json", {}) or {}).get("reasons", [])
     if verdict == "INSTALL":
         finish("INSTALL", reasons, "show the user the diff, ask for an explicit OK, then run: "
-               f"python3 {os.path.join(HERE, 'guard.py')} install <skills-destination>")
+               f"{CMD} install <skills-destination>")
     if verdict == "REJECT":
         finish("REJECT", reasons, "show the user the REASON lines and stop. Do not rewrite this skill.")
     if verdict == "REVIEW":
         finish("REVIEW", reasons, "show the user the REASON lines and ask which findings to waive. "
-               "To waive one: python3 scripts/guard.py accept ID:file")
+               f"To waive one: {CMD} accept ID:file")
     # FIX
     if rounds() >= MAX_ROUNDS:
         finish("STOP", ["round limit reached with findings left"],
@@ -114,8 +117,8 @@ def decide():
     data = load("findings.json", {}) or {}
     todo = [f"TODO: {f['id']} {f['severity']} {f['file']}:{f['line']}" for f in data.get("findings", [])
             if f"{f['id']}:{f['file']}" not in accepts()]
-    finish("FIX", reasons, "run: python3 scripts/guard.py autofix. If findings remain, edit the working copy "
-           f"per {WD}/fix-plan.md (one finding at a time), then run: python3 scripts/guard.py recheck",
+    finish("FIX", reasons, f"run: {CMD} autofix. If findings remain, edit the working copy "
+           f"per {WD}/fix-plan.md (one finding at a time), then run: {CMD} recheck",
            [f"PLAN: {WD}/fix-plan.md"] + todo)
 
 
@@ -261,6 +264,10 @@ def main():
     cmd = argv[0] if argv else ""
     if cmd == "scan" and len(argv) == 2:
         scan(argv[1], strict)
+    elif cmd == "ci":
+        sys.path.insert(0, HERE)
+        import ci
+        sys.exit(ci.main(argv[1:] + (["--strict"] if strict else [])))
     elif cmd == "install" and len(argv) == 2:
         install(argv[1])
     elif cmd == "autofix":

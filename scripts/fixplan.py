@@ -44,7 +44,7 @@ def playbook_for(finding):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workdir", default=".guard-work")
-    ap.add_argument("--playbooks", default=os.path.join(HERE, "..", "playbooks"))
+    ap.add_argument("--playbooks", default=os.path.join(HERE, "playbooks"))
     args = ap.parse_args()
 
     with open(os.path.join(args.workdir, "findings.json")) as fh:

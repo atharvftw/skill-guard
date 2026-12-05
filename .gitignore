@@ -2,3 +2,6 @@
 __pycache__/
 .guard-work/
 *.pyc
+build/
+*.egg-info/
+dist/

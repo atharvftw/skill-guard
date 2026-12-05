@@ -119,6 +119,12 @@ sb=$(grep -m1 '^VERDICT:' "$bal/o.txt" | awk '{print $2}'); ss=$(grep -m1 '^VERD
 check "T5 strict gate flags the vulnerable dependency" FIX "$ss"
 echo "info: balanced verdict on vuln-dep-skill is $sb"
 
+# T6: ci mode fails when any skill is not INSTALL, passes for a clean tree
+python3 "$ROOT/scripts/guard.py" ci "$FIX" >/dev/null 2>&1
+[ $? -eq 1 ] && check "T6 ci fails on a tree with bad skills" ok ok || check "T6 ci fails on a tree with bad skills" ok passed
+python3 "$ROOT/scripts/guard.py" ci "$FIX/clean-skill" >/dev/null 2>&1
+[ $? -eq 0 ] && check "T6b ci passes on a clean skill" ok ok || check "T6b ci passes on a clean skill" ok failed
+
 echo "---"
 echo "$PASS passed, $FAIL failed"
 [ $FAIL -eq 0 ]

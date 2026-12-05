@@ -91,6 +91,9 @@ def _extract(zpath, dest):
 def run_scanner(working, workdir):
     report = os.path.join(workdir, "report.json")
     exe = shutil.which("skillspector")
+    if not exe:  # installed next to this interpreter (uvx, pipx, venv without activation)
+        cand = os.path.join(os.path.dirname(sys.executable), "skillspector")
+        exe = cand if os.path.exists(cand) else None
     if not exe:
         sys.exit("error: skillspector not on PATH. Run: pip install -r requirements.txt")
     proc = subprocess.run(

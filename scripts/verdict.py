@@ -124,7 +124,9 @@ def main():
         verdict = "REVIEW"
     elif not strict and not (
             score >= BALANCED_MIN_SCORE or any(f.get("id") in HIGH_PRECISION_RULES for f in findings)):
-        reasons.append(f"balanced gate: score {score} < {BALANCED_MIN_SCORE} and no high-precision rule")
+        if findings:
+            reasons.append(f"balanced gate: score {score} < {BALANCED_MIN_SCORE} and no high-precision rule, "
+                           f"{len(findings)} low-signal finding(s) left in findings.json (use --strict to block on them)")
         verdict = "INSTALL"
     elif (findings and score > INSTALL_MAX_SCORE) or any(
         f.get("severity") in ("CRITICAL", "HIGH", "MEDIUM") for f in findings

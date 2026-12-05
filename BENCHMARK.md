@@ -8,13 +8,13 @@ Run: SkillSpector 2.13.8, `--no-llm`, static scan only. Sample: a stratified 260
 
 | Gate | Malicious caught | Suspicious flagged | Normal flagged (FP) |
 |---|---|---|---|
-| Default gate (anything but INSTALL) | 118/120 (98%) | 39/40 (98%) | 71/100 (71%) |
-| Balanced gate (`GUARD_MODE=balanced`) | 108/120 (90%) | 30/40 (75%) | 23/100 (23%) |
+| Strict gate (`--strict`, anything but INSTALL) | 118/120 (98%) | 39/40 (98%) | 71/100 (71%) |
+| Balanced gate (default) | 108/120 (90%) | 30/40 (75%) | 23/100 (23%) |
 | Any HIGH or CRITICAL finding | 105/120 (88%) | 27/40 (68%) | 29/100 (29%) |
 | Score 50 or more | 85/120 (71%) | 15/40 (38%) | 8/100 (8%) |
 | REJECT verdict (corroborated rules only) | 15/120 (12%) | 0/40 (0%) | 2/100 (2%) |
 
-Balanced mode = REJECT rules (corroborated), or score >= 35, or one of 13 high-precision rules (AST1, AST4, AST5, AST6, AST8, E2, EA3, LP1, P2, RA2, SC3, YR1, YR4). It trades 8 points of malicious recall (98% to 90%) for a 48-point cut in false positives (71% to 23%).
+Balanced gate = REJECT rules (corroborated), or score >= 35, or one of 13 high-precision rules (AST1, AST4, AST5, AST6, AST8, E2, EA3, LP1, P2, RA2, SC3, YR1, YR4). It trades 8 points of malicious recall (98% to 90%) for a 48-point cut in false positives (71% to 23%).
 
 Held-out check: the high-precision rules were picked on the train half of the sample (split by case-id parity). On the untouched test half the balanced gate holds: 51/55 malicious (93%), 12/53 normal flagged (23%). No overfit to the tuning half.
 

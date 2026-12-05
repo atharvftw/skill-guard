@@ -1,8 +1,8 @@
 # Skill Guard
 
-Scan an AI agent skill, fix what the scan finds through step-by-step guardrails, rescan until clean, and only then install it.
+A fix-and-gate layer for agent skill scanning. Scan a skill before you install it, fix what the scan finds through step-by-step guardrails, rescan until clean, and only then install.
 
-Detection comes from [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector) (71 patterns, 17 categories, 0-100 risk score). SkillSpector answers "is this skill safe to install?" Skill Guard adds the half that does the work: per-finding fix playbooks, a rescan loop, and a gated install.
+Skill Guard adds per-finding fix playbooks, a rescan loop, a verdict gate (INSTALL, FIX, REJECT, REVIEW) and a gated installer. Scan findings come from [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector), which is installed as a dependency.
 
 ## Setup
 
@@ -64,7 +64,7 @@ Set `GUARD_MODE=balanced` to use the second gate. Limits, stated plainly:
 
 - One benchmark, 260 of its 556 cases. Not a guarantee on skills you will meet in the wild.
 - Cisco's own adversarial test of this scanner family found static recall far lower (7.7% at HIGH severity). Treat the numbers above as benchmark-specific.
-- Detection is SkillSpector's. Skill Guard adds the gate, the fix loop and the install check, not new detection.
+- Findings come from SkillSpector. Skill Guard adds the gate, the fix loop and the install check, not a new detection engine.
 - A clean result means "no known pattern", never "safe".
 - Network: `scripts/guard.py` queries pypi.org and api.osv.dev for dependency checks, and SkillSpector itself still sends dependency names and versions to api.osv.dev in static mode. The skill code is never sent.
 - In a small hand-picked check, an LLM second opinion caught 4 of 4 malicious skills the static scan missed and called no normal skill malicious. That is 20 cases, directional only.

@@ -1,6 +1,6 @@
 # How Skill Guard compares
 
-Skill Guard wraps NVIDIA SkillSpector in static mode. It adds a fix loop, a gated install, and a fixed-format driver (`scripts/guard.py`). It does not add detection. Its detection is SkillSpector's, so it inherits SkillSpector's limits.
+Skill Guard is a fix-and-gate layer: a fix loop, a gated install, and a fixed-format driver (`scripts/guard.py`). Findings come from NVIDIA SkillSpector in static mode, so Skill Guard inherits its limits and adds no new detection engine.
 
 ## Sourced facts (read Oct 2026, verify before relying)
 - Cisco's own held-out split (839 malicious, 545 harmless skills): static rules alone block 7.7% of malicious skills at HIGH. With an LLM judge, 66.7% reach review at a 15.4% false-positive rate. Source: https://particula.tech/blog/agent-skills-security-scanner-skillspector-cisco-snyk

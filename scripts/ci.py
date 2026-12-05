@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scan every skill folder under a path (CI mode). Exit 1 if any skill is not INSTALL.
 
-Usage: skill-guard ci [<path>] [--strict]
+Usage: skill-proof ci [<path>] [--strict]
 
 A skill folder is any folder that holds a SKILL.md. Each one is scanned in its own
 work folder. Prints a table; appends it to $GITHUB_STEP_SUMMARY when set.
@@ -63,7 +63,7 @@ def main(argv):
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a") as fh:
-            fh.write("## Skill Guard\n\n" + text + "\n")
+            fh.write("## Skill Proof\n\n" + text + "\n")
     return 1 if bad else 0
 
 

@@ -11,7 +11,7 @@ Six skills from github.com/anthropics/skills (shallow clone, working copies only
 | mcp-builder | 100 | REVIEW (27 findings, mostly AE1 progressive-disclosure and doc prose) | not fixed | needs a human |
 | skill-creator | 100 | REVIEW (E2 on os.environ copy for a subprocess env, AE1, AS1) | not fixed | needs a human |
 
-## Bugs found in Skill Guard and fixed
+## Bugs found in Skill Proof and fixed
 1. A skill with `os.environ.items()` in a subprocess env was auto-REJECTed (E2). Reject-class rules now need corroboration: network egress in the same file, or a concrete sensitive path. Otherwise the verdict is REVIEW (exit 30).
 2. Score >= 80 alone forced REJECT. It now forces REVIEW unless a corroborated reject-class finding exists.
 3. fixplan mapped TM1/AST/PE/RA/AS findings to the wrong playbook (description-mismatch, or prompt-injection for PE3 because the "P" prefix matched first). Fixed ordering and added mappings to dangerous-code.

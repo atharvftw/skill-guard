@@ -59,7 +59,7 @@ def main():
 
     history = [json.loads(l) for l in open(os.path.join(a.workdir, "history.jsonl"))]
     first, last = history[0], history[-1]
-    lines = ["# Skill Guard report", "",
+    lines = ["# Skill Proof report", "",
              f"- Installed: {time.strftime('%Y-%m-%d %H:%M')}",
              f"- Gate: {verdict.get('mode', 'balanced')}",
              f"- Rounds: {len(history)}",

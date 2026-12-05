@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decide INSTALL / FIX / REJECT from a Skill Guard scan.
+"""Decide INSTALL / FIX / REJECT from a Skill Proof scan.
 
 Usage:
     python3 scripts/verdict.py [--workdir .guard-work]

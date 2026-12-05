@@ -54,7 +54,7 @@ def stage(target, workdir):
     links = find_symlinks(working)
     if links:
         shutil.rmtree(working, ignore_errors=True)
-        sys.exit("error: the skill contains symlinks, which Skill Guard refuses to copy or install: "
+        sys.exit("error: the skill contains symlinks, which Skill Proof refuses to copy or install: "
                  + ", ".join(links[:5]))
     return working
 

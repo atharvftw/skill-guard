@@ -1,24 +1,24 @@
-# Skill Guard
+# Skill Proof
 
 Scan an AI agent skill before you install it, fix what the scan finds, rescan, then install.
 
-![Skill Guard rejecting a malicious skill, then fixing and installing a sloppy one](docs/demo.gif)
+![Skill Proof rejecting a malicious skill, then fixing and installing a sloppy one](docs/demo.gif)
 
 ```bash
-uvx --from git+https://github.com/atharvftw/skill-guard skill-guard scan <skill-folder | zip | git-url>
+uvx --from git+https://github.com/atharvftw/skill-proof skill-proof scan <skill-folder | zip | git-url>
 ```
 
-Skill Guard is a fix-and-gate layer for agent skill scanning: per-finding fix playbooks, a rescan loop, a verdict gate (INSTALL, FIX, REJECT, REVIEW) and an installer that checks what it installs. Scan findings come from [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector), installed as a dependency. **It never says "safe".** INSTALL means a static scan found no known pattern, and static scans miss things (see [limits](#measured-results-and-limits)).
+Skill Proof is a fix-and-gate layer for agent skill scanning: per-finding fix playbooks, a rescan loop, a verdict gate (INSTALL, FIX, REJECT, REVIEW) and an installer that checks what it installs. Scan findings come from [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector), installed as a dependency. **It never says "safe".** INSTALL means a static scan found no known pattern, and static scans miss things (see [limits](#measured-results-and-limits)).
 
 ## Commands
 
 ```bash
-skill-guard scan <target>          # stage a copy, scan, verdict, fix plan   (add --strict for the stricter gate)
-skill-guard autofix                # mechanical fixes (hidden text, padding, tool lists, dependency pins), rescan
-skill-guard recheck                # rescan after you edit .guard-work/working by hand
-skill-guard accept ID:file         # human-approved waiver for one finding (never for reject-class rules)
-skill-guard install <skills-dir>   # install under the skill's own name, only after INSTALL
-skill-guard ci [path]              # scan every folder holding a SKILL.md, exit 1 if any is not INSTALL
+skill-proof scan <target>          # stage a copy, scan, verdict, fix plan   (add --strict for the stricter gate)
+skill-proof autofix                # mechanical fixes (hidden text, padding, tool lists, dependency pins), rescan
+skill-proof recheck                # rescan after you edit .guard-work/working by hand
+skill-proof accept ID:file         # human-approved waiver for one finding (never for reject-class rules)
+skill-proof install <skills-dir>   # install under the skill's own name, only after INSTALL
+skill-proof ci [path]              # scan every folder holding a SKILL.md, exit 1 if any is not INSTALL
 ```
 
 From a clone instead: `pip install -r requirements.txt`, then `python3 scripts/guard.py <command>`. Needs Python 3.12 or newer.
@@ -48,7 +48,7 @@ Scan every skill in a repo on each push or PR:
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: atharvftw/skill-guard@v1
+- uses: atharvftw/skill-proof@v1
   with:
     path: .          # folder to search for SKILL.md
     strict: "false"
@@ -57,7 +57,7 @@ Scan every skill in a repo on each push or PR:
 It fails the job when any skill is not INSTALL and writes a table to the job summary. Skill authors can show a badge. It says "scanned", not "safe":
 
 ```markdown
-[![Scanned by skill-guard](https://img.shields.io/badge/scanned%20by-skill--guard-blue)](https://github.com/atharvftw/skill-guard)
+[![Scanned by skill-proof](https://img.shields.io/badge/scanned%20by-skill--guard-blue)](https://github.com/atharvftw/skill-proof)
 ```
 
 ## Tests
@@ -81,14 +81,14 @@ Balanced is the default because a tool that flags most normal skills gets droppe
 
 - One benchmark, 260 of its 556 cases. Not a guarantee on skills you will meet in the wild.
 - Cisco's own adversarial test of this scanner family found static recall far lower (7.7% at HIGH severity). Treat the numbers above as benchmark-specific.
-- Findings come from SkillSpector. Skill Guard adds the gate, the fix loop and the install check, not a new detection engine.
+- Findings come from SkillSpector. Skill Proof adds the gate, the fix loop and the install check, not a new detection engine.
 - A clean result means "no known pattern", never "safe".
 - Network: `scripts/guard.py` queries pypi.org and api.osv.dev for dependency checks, and SkillSpector itself still sends dependency names and versions to api.osv.dev in static mode. The skill code is never sent.
 - In a small hand-picked check, an LLM second opinion caught 4 of 4 malicious skills the static scan missed and called no normal skill malicious. That is 20 cases, directional only.
 
 ## Not in v1
 
-A built-in LLM pass (Skill Guard runs static only), a Claude Code plugin package, and a hosted or registry version.
+A built-in LLM pass (Skill Proof runs static only), a Claude Code plugin package, and a hosted or registry version.
 
 ## License
 

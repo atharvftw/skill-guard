@@ -20,7 +20,7 @@ def rate(j, pred):
     s = [r for r in rows if r[1] == j]
     return (sum(1 for r in s if pred(r)), len(s))
 print("scanned", len(rows), collections.Counter(r[1] for r in rows))
-for name, pred in [("any non-INSTALL verdict (Skill Guard gate)", lambda r: r[2] != "INSTALL"),
+for name, pred in [("any non-INSTALL verdict (Skill Proof gate)", lambda r: r[2] != "INSTALL"),
                    ("REJECT verdict only", lambda r: r[2] == "REJECT"),
                    ("any HIGH/CRITICAL finding", lambda r: r[4]),
                    ("score >= 50", lambda r: r[3] >= 50),

@@ -1,10 +1,10 @@
 ---
-name: skill-guard
+name: skill-proof
 description: Scan an agent skill for security problems, fix what can be fixed, and install it only after a clean result. Use before installing any third-party, downloaded or generated skill.
-allowed-tools: Read, Edit, Write, Bash(python3 scripts/guard.py:*), Bash(skill-guard:*)
+allowed-tools: Read, Edit, Write, Bash(python3 scripts/guard.py:*), Bash(skill-proof:*)
 ---
 
-# Skill Guard
+# Skill Proof
 
 Follow these steps in order. Do not skip, reorder or improvise. Everything you need is printed by the tool.
 
@@ -39,7 +39,7 @@ Follow these steps in order. Do not skip, reorder or improvise. Everything you n
 Use exactly this shape, filled in from the result block:
 
 ```
-Skill Guard: <VERDICT>
+Skill Proof: <VERDICT>
 Score: <first> -> <last>
 Changed: <one line per fix, from the diff>
 Waived by you: <list, or none>

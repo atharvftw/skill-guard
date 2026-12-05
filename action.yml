@@ -1,4 +1,4 @@
-name: "Skill Guard"
+name: "Skill Proof"
 description: "Scan agent skills (any folder with a SKILL.md) on every push or PR. Fails if a skill is not INSTALL."
 branding:
   icon: shield
@@ -16,7 +16,7 @@ runs:
     - uses: actions/setup-python@v5
       with:
         python-version: "3.12"
-    - name: Install Skill Guard
+    - name: Install Skill Proof
       shell: bash
       env:
         ACTION_PATH: ${{ github.action_path }}
@@ -28,4 +28,4 @@ runs:
         INPUT_STRICT: ${{ inputs.strict }}
       run: |
         if [ "$INPUT_STRICT" = "true" ]; then FLAG="--strict"; else FLAG=""; fi
-        skill-guard ci "$INPUT_PATH" $FLAG
+        skill-proof ci "$INPUT_PATH" $FLAG

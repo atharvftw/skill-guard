@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "skill-guard"
+name = "skill-proof"
 version = "1.0.0"
 description = "A fix-and-gate layer for agent skill scanning: scan, fix findings, rescan, then install."
 readme = "README.md"
@@ -12,11 +12,11 @@ requires-python = ">=3.12"
 dependencies = ["skillspector>=2.13.8"]
 
 [project.scripts]
-skill-guard = "skill_guard.guard:main"
+skill-proof = "skill_proof.guard:main"
 
 [tool.setuptools]
-packages = ["skill_guard"]
-package-dir = { skill_guard = "scripts" }
+packages = ["skill_proof"]
+package-dir = { skill_proof = "scripts" }
 
 [tool.setuptools.package-data]
-skill_guard = ["playbooks/*.md", "install.sh"]
+skill_proof = ["playbooks/*.md", "install.sh"]

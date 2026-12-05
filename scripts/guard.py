@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-command driver for Skill Guard. Fixed output, no judgment calls.
+"""One-command driver for Skill Proof. Fixed output, no judgment calls.
 
   python3 scripts/guard.py scan <target>   stage copy, scan, verdict, fix plan
   python3 scripts/guard.py scan --strict <target>   same, with the strict gate (flags more)
@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WD = os.environ.get("GUARD_WORKDIR", ".guard-work")
 MAX_ROUNDS = 3
 # How the caller should re-run this tool: the console script when pip-installed, else the file path.
-CMD = "skill-guard" if "site-packages" in HERE else "python3 " + os.path.join("scripts", "guard.py")
+CMD = "skill-proof" if "site-packages" in HERE else "python3 " + os.path.join("scripts", "guard.py")
 CODES = {"INSTALL": 0, "FIX": 10, "REJECT": 20, "REVIEW": 30, "INCOMPLETE": 40, "STOP": 50}
 LIMITS = ("Static scan only. Static rules miss many malicious skills, so INSTALL means "
           "'no known pattern found', not 'safe'.")
@@ -67,7 +67,7 @@ def finish(verdict, reasons, next_cmd, extra=()):
         pass
     first = hist[0]["score"] if hist else "n/a"
     last = hist[-1]["score"] if hist else "n/a"
-    print("=== SKILL GUARD RESULT ===")
+    print("=== SKILL PROOF RESULT ===")
     print(f"VERDICT: {verdict}")
     print(f"SCORE: {first} -> {last}")
     print(f"ROUND: {len(hist)} of {MAX_ROUNDS}")

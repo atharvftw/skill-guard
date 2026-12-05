@@ -1,6 +1,6 @@
-# How Skill Guard compares
+# How Skill Proof compares
 
-Skill Guard is a fix-and-gate layer: a fix loop, a gated install, and a fixed-format driver (`scripts/guard.py`). Findings come from NVIDIA SkillSpector in static mode, so Skill Guard inherits its limits and adds no new detection engine.
+Skill Proof is a fix-and-gate layer: a fix loop, a gated install, and a fixed-format driver (`scripts/guard.py`). Findings come from NVIDIA SkillSpector in static mode, so Skill Proof inherits its limits and adds no new detection engine.
 
 ## Sourced facts (read Oct 2026, verify before relying)
 - Cisco's own held-out split (839 malicious, 545 harmless skills): static rules alone block 7.7% of malicious skills at HIGH. With an LLM judge, 66.7% reach review at a 15.4% false-positive rate. Source: https://particula.tech/blog/agent-skills-security-scanner-skillspector-cisco-snyk
@@ -8,7 +8,7 @@ Skill Guard is a fix-and-gate layer: a fix loop, a gated install, and a fixed-fo
 - SkillTrustBench (Tencent Zhuque Lab, 5,520 cases): some scanners favour recall and flood users with false alarms, others miss covert techniques. Source: https://matrix.tencent.com/en/2026/06/17/first-skill-trust-bench
 - Public malicious-skill sets for a recall test: https://huggingface.co/datasets/ProtectSkills/MaliciousSkillBench , https://huggingface.co/datasets/cuhk-zhuque/SkillTrustBench
 
-## Where Skill Guard stands
+## Where Skill Proof stands
 | Area | Status |
 |---|---|
 | Static detection recall | 98% strict gate / 90% balanced (default) gate on a 260-case SkillTrustBench sample, but see the Cisco figure above: benchmark-specific, likely lower in the wild. |
